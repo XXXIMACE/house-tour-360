@@ -8,7 +8,288 @@
 <meta name="referrer" content="no-referrer">
 <title>全景漫游 · 中古之家</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%234a4936'/%3E%3Cpath d='M8 29V16a10 10 0 0 1 20 0v13H8ZM8 16h20M18 6v23M8 23h20' fill='none' stroke='%23f8f2e4' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="tour.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--edge:clamp(18px,2.4vw,44px);--cream:#fff6e6;--ink:#342d24;--baseb:max(env(safe-area-inset-bottom),17px);--baset:max(env(safe-area-inset-top),var(--edge))}
+html,body,#viewer,#world,#pano,#shade,#spots{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#272522;color:#fff;font:400 16px/1.5 "PingFang SC","Microsoft Yahei",system-ui,sans-serif;overscroll-behavior:none}
+svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+[hidden]{display:none!important}
+#viewer{position:relative;isolation:isolate;user-select:none;-webkit-user-select:none}
+#world,#shade,#spots{position:absolute;inset:0}
+#world{touch-action:none;cursor:grab;outline:none}
+#world.grab{cursor:grabbing}
+#pano{display:block}
+#shade{pointer-events:none;background:linear-gradient(180deg,rgba(26,18,11,.5),rgba(25,17,12,0) 20%,rgba(24,18,11,0) 70%,rgba(15,9,5,.43));transition:opacity .28s}
+#spots{pointer-events:none}
+button{color:inherit;background:transparent;padding:0;border:0;cursor:pointer;font:inherit;display:flex;align-items:center;justify-content:center;flex-shrink:0;touch-action:manipulation;transition:background .18s ease,box-shadow .16s ease,color .18s ease}
+button:focus-visible,nav:focus-visible{outline:2px solid white;outline-offset:3px}
+h1,h2,p{margin:0}
+header,footer{position:absolute;display:flex;align-items:center;pointer-events:none}
+header{left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));top:var(--baset);justify-content:space-between}
+.brand,#toptools,.switch,#dock,.heading{display:flex;align-items:center}
+.brand{gap:14px;filter:drop-shadow(0 1px 5px #25170452)}
+.logo{width:37px;height:48px;stroke-width:1.9;color:var(--cream)}
+h1,h2{font:600 clamp(24px,2.2vw,34px)/1.18 "Songti SC","STSong","SimSun",serif;letter-spacing:.085em}
+.brand p,.heading p,#linkbox p{font-size:.805rem;letter-spacing:.12em;color:#fffbf0e0;margin-top:5px}
+.brand i{display:inline-block;width:3px;height:3px;vertical-align:middle;border-radius:50%;background:#ffe5b6;margin:0 3px}
+.glass{background:rgba(35,30,24,.66);backdrop-filter:blur(19px) saturate(115%);-webkit-backdrop-filter:blur(19px) saturate(115%);border:1px solid #fff3;box-shadow:0 5px 25px #160a0017,inset 0 1px 0 #ffffff09}
+#toptools{gap:10px;pointer-events:auto}
+.circle,.stack button{width:46px;height:46px;border-radius:50%}
+#close,#linkbox button{background:#ffffff16}
+.switch{border-radius:28px;padding:4px;gap:2px}
+.switch button{border-radius:22px;gap:6px;padding:0 15px;height:36px;font-size:.9rem}
+.switch svg{width:18px;height:18px}
+.switch button[aria-pressed=true]{color:var(--ink);background:var(--cream);font-weight:600;box-shadow:0 2px 6px #0001}
+.stack{position:absolute;top:48%;right:max(var(--edge),env(safe-area-inset-right));transform:translateY(-50%);border-radius:30px;padding:2px;display:grid;justify-items:center}
+.stack button{width:43px;height:43px}
+.stack em{background:#ffffff45;height:1px;width:55%;margin:2px 0}
+#auto[aria-pressed=true]{color:#ffe0a2;background:#fff2}
+footer{bottom:calc(var(--baseb) + 6px);left:50%;transform:translateX(-50%);width:min(1060px,93%);flex-direction:column;gap:17px}
+#tip,#toast{display:flex;align-items:center;gap:9px;font-size:.875rem;background:#231c16ae;padding:8px 16px;border:1px solid #ffffff27;border-radius:24px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 2px #281f12aa;transition:opacity .34s;pointer-events:none;white-space:nowrap}
+#tip svg{width:18px;height:18px}
+#tip.gone{opacity:0}
+#dock{border-radius:21px;pointer-events:auto;padding:9px;width:100%;gap:10px}
+#all{border-right:1px solid #ffffff2b;width:84px;gap:6px;font-size:.85rem;letter-spacing:.05em;padding-right:8px;height:61px;flex-direction:column}
+#all svg{width:23px;height:23px}
+#rail{display:flex;overflow-x:auto;gap:9px;scrollbar-width:none;flex-grow:1;min-width:0;padding:4px 3px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x;mask-image:linear-gradient(90deg,black 95%,transparent);-webkit-mask-image:linear-gradient(90deg,black 95%,transparent)}
+#rail.end{mask-image:none;-webkit-mask-image:none}
+#rail::-webkit-scrollbar,#rooms::-webkit-scrollbar{display:none}
+.card{position:relative;width:clamp(103px,8.35vw,126px);height:68px;overflow:hidden;border-radius:11px;scroll-snap-align:start;background-color:#584d41;box-shadow:inset 0 0 0 1px #fff3;isolation:isolate}
+.card img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;z-index:-2;transition:transform .32s;pointer-events:none}
+.card:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#1a100726 0%,#1a100729 32%,#170e04c7 100%)}
+.card span{position:absolute;left:10px;bottom:6px;color:#fff;font-size:.875rem;letter-spacing:.04em;text-shadow:0 1px 3px #160c00}
+.card[aria-current=true]{box-shadow:0 0 0 2px var(--cream)}
+.card[aria-current=true]:after{content:"";position:absolute;top:8px;right:9px;border-radius:50%;width:7px;height:7px;background:var(--cream);box-shadow:0 0 0 3px #32231655}
+#hide{width:34px;height:58px}
+.ui{transition:opacity .23s}
+.clean .ui,.clean #shade{opacity:0;visibility:hidden;pointer-events:none}
+.clean .ui *{pointer-events:none!important}
+#restore{position:absolute;bottom:var(--baseb);left:max(var(--edge),env(safe-area-inset-left));height:42px;padding:0 16px;border-radius:24px;font-size:.875rem;gap:7px}
+#restore svg{width:17px}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);opacity:0}
+#toast.on{opacity:1}
+#progress{position:absolute;top:0;left:0;width:100%;height:3px;overflow:hidden;opacity:0;transition:opacity .15s}
+.loading #progress{opacity:1}
+.loading #progress>div{height:100%;width:43%;background:var(--cream);animation:load 1s linear infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(242%)}}
+.spot{position:absolute;left:0;top:0;height:62px;min-width:72px;will-change:transform;pointer-events:auto;flex-direction:column;gap:7px;text-align:center;transition:none}
+.spot span{background:#241e19b3;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff40;box-shadow:0 2px 10px #0002;border-radius:30px;white-space:nowrap;font-size:.895rem;padding:4px 13px;color:white;letter-spacing:.05em;transition:all .18s}
+.spot i{display:block;width:35px;height:14px;border:2px solid white;border-radius:50%;background:#fffcf954;box-shadow:0 1px 6px #3420125e,0 0 0 5px #ffffff38;transition:transform .25s}
+.spot i:before{content:'';display:block;margin:3px auto;border-radius:50%;width:12px;height:4px;background:white}
+.spot.passage i{width:23px;height:20px;display:grid;place-items:center}
+.spot.passage i:before{width:9px;height:8px;margin:0}
+#fail{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:24px;border-radius:20px;text-align:center;width:min(90%,340px)}
+#again{padding:10px 24px;color:var(--ink);background:var(--cream);margin:16px auto 0;border-radius:24px}
+dialog.glass{padding:0 24px 24px;border-radius:26px;background:#28241fef;color:white;max-width:min(935px,93vw);width:100%;max-height:86dvh;overflow:hidden}
+dialog::backdrop{background:#140e0869;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.heading{justify-content:space-between;padding:24px 0 20px}
+h2{font-size:1.6rem}
+#rooms{padding:3px;display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr));overflow-y:auto;overscroll-behavior:contain;max-height:calc(86dvh - 130px);scrollbar-width:thin}
+#rooms .card{width:100%;height:auto;aspect-ratio:1.52}
+#rooms .card span{font-size:.98rem;bottom:9px}
+#linkbox{max-width:min(480px,92vw)}
+#url{width:100%;border:1px solid #fff4;padding:10px;border-radius:12px;background:#fff2;font-size:1rem}
+@media (hover:hover){
+  .circle:hover,.stack button:hover,.switch button[aria-pressed=false]:hover,#close:hover{background:#3a312ae3}
+  .spot:hover i{transform:scale(1.19)}
+  .spot:hover span{background:var(--cream);color:var(--ink)}
+  .card:hover img{transform:scale(1.075)}
+  #all:hover,#hide:hover{color:#f4d0a1}
+}
+@media(max-width:850px){
+  #rooms{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #dock{padding:7px;gap:6px}
+  #all{width:68px;font-size:.79rem}
+  #hide{width:27px}
+}
+@media(max-width:650px),(max-height:560px){
+  :root{--edge:14px}
+  h1{font-size:1.34rem}
+  .brand{gap:8px}
+  .logo{width:27px;height:36px}
+  .brand p{font-size:.7rem;letter-spacing:.055em;margin-top:4px}
+  .brand i{margin:0}
+  #toptools{gap:6px}
+  .circle{width:39px;height:39px}
+  #toptools svg{width:18px;height:18px}
+  .switch{padding:3px}
+  .switch button{padding:0 8px;height:31px}
+  .switch span{display:none}
+  .stack{right:max(12px,env(safe-area-inset-right));padding:1px;top:46%}
+  .stack button{height:40px;width:38px}
+  .stack svg{width:19px;height:19px}
+  #zoomIn,#zoomOut,.stack em{display:none}
+  footer{width:min(95%,calc(100% - 18px));gap:13px;bottom:var(--baseb)}
+  #dock{gap:6px;padding:5px;border-radius:18px}
+  #rail{gap:8px;mask-image:linear-gradient(90deg,black 92%,transparent);-webkit-mask-image:linear-gradient(90deg,black 92%,transparent)}
+  #rail .card{width:88px;height:58px;border-radius:10px}
+  #rail .card span{left:7px;bottom:5px;font-size:.805rem}
+  #all{width:49px;gap:4px;height:50px;padding-right:4px;font-size:0}
+  #all:after{content:"空间";font-size:.785rem}
+  #all svg{width:19px;height:19px}
+  #all span{display:none}
+  #hide{width:25px;height:52px}
+  #tip{font-size:.795rem;padding:6px 12px}
+  .spot span{font-size:.805rem;padding:3px 11px}
+  .spot i{width:30px;height:13px}
+  .spot i:before{margin:2.5px auto}
+  dialog.glass{padding:0 15px 15px;border-radius:20px}
+  #rooms{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:calc(86dvh - 104px)}
+  #rooms .card{aspect-ratio:1.23}
+  #rooms .card span{font-size:.85rem;bottom:6px;left:7px}
+  .heading{padding:16px 0}
+  h2{font-size:1.32rem}
+}
+@media(max-width:374px){#copy{display:none}}
+@media(max-height:520px) and (orientation:landscape){
+  #rooms{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+  #tip{display:none}
+  #rail .card{height:49px;width:86px}
+  footer{width:min(80%,850px);bottom:max(7px,env(safe-area-inset-bottom))}
+  #dock{padding:2px 6px}
+  .brand p{display:none}
+  header{top:max(8px,env(safe-area-inset-top))}
+  .stack{top:48%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+
+#abbar,.versions,#gallerybar,#gopt,#gallerytools,#gfoot,#captions,#filters,#film{display:flex;align-items:center}
+#abbar{position:absolute;left:50%;transform:translateX(-50%);top:var(--baset);padding:4px 8px 4px 4px;gap:2px;border-radius:32px;white-space:nowrap;z-index:3}
+#abbar b{width:1px;height:20px;margin:0 6px;background:#fff3}
+#abbar button,.versions button,#gfoot button,#filters button,#gallerybar button,#goRoom,#expandPhoto{border-radius:24px;padding:0 12px;gap:6px;height:36px;font-size:14px}
+#abbar svg,#gallerybar svg,#goRoom svg,#expandPhoto svg{width:17px;height:17px}
+#abbar .versions button{padding:0 14px}
+.versions{border-radius:24px;background:#1714102b;gap:1px}
+.versions button[aria-pressed=true],#filters [aria-pressed=true],#film button[aria-current=true]{background:var(--cream);color:#322a20;font-weight:600}
+#album{padding:0;border:0;margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#221f1b;color:var(--cream);overflow:hidden}
+#album::backdrop{background:#211f1a}
+#book{--marginx:max(env(safe-area-inset-left),clamp(16px,3vw,54px));width:100%;height:100%;display:flex;flex-direction:column;position:relative;padding:max(env(safe-area-inset-top),18px) var(--marginx) max(env(safe-area-inset-bottom),16px);background:radial-gradient(ellipse at 42% 0%,#39342d 0%,#24211d 70%)}
+#gallerybar{justify-content:space-between;min-height:42px;gap:10px;flex-shrink:0}
+#gallerybar h2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
+#gallerybar button,#goRoom,#expandPhoto,.navshot{border:1px solid #ffffff36;color:#fff4e3;background:#ffffff07}
+#gallerybar #shareShot,#expandPhoto{width:36px;padding:0}
+#gallerytools{gap:9px}
+#gopt{align-self:center;gap:12px;flex-shrink:0;margin:9px 0 15px}
+#gvers{padding:3px;background:#12100e60;border:1px solid #fff2}
+#gvers button{padding:0 17px}
+#same{font-size:13px;color:#ddd0bb}
+#filters{flex-shrink:0;overflow:auto;gap:6px;margin:0 0 8px;border-block:1px solid #ffffff24;padding:10px 0;scrollbar-width:none}
+#filters button,#film button{color:#efe4d4;white-space:nowrap}
+#gridshots{min-height:0;overflow:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#776553 transparent;overscroll-behavior:contain}
+.tilehead{display:flex;align-items:baseline;gap:10px;margin:22px 0 15px;font-family:"Songti SC","STSong","SimSun",serif;font-size:22px;font-weight:600;letter-spacing:.08em}
+.tilehead small{font:400 12px/1.2 system-ui;color:#c1b09a}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:18px;padding:2px 3px 16px}
+.tiles.overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shot{display:flex;flex-direction:column;align-items:stretch;text-align:left;overflow:hidden;position:relative;min-width:0;gap:7px;line-height:1.55;border-radius:12px 12px 6px 6px;padding:0 0 5px}
+.shot img{aspect-ratio:1.42;object-fit:cover;width:100%;border-radius:12px;background:#453d34}
+.shot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;font-size:15px}
+.shot em{position:absolute;left:9px;top:10px;font:500 11px/1.6 system-ui;border-radius:6px;background:#241e18b0;padding:3px 8px}
+.tiles.overview img{aspect-ratio:1.9;object-fit:contain;background:#dad9d7;max-height:34vh}
+#presentation{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
+#frames{display:flex;align-items:stretch;justify-content:center;flex:1;gap:15px;min-height:0;min-width:0;position:relative}
+.capture{min-width:0;min-height:0;display:flex;position:relative;align-items:stretch;flex-direction:column;gap:8px;flex:1 1 0;cursor:zoom-in}
+.capture img{object-fit:contain;display:block;width:100%;min-height:0;height:100%;flex:1;pointer-events:none}
+.pairname{flex-shrink:0;font:500 15px/1.4 "Microsoft Yahei",sans-serif;letter-spacing:.055em}
+#frames.mode-wipe{align-items:center}
+.wipebox{--pos:50%;position:relative;isolation:isolate;overflow:hidden}
+.wipebox img,.wipebox input{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block;object-fit:contain}
+.wipebox img+img{clip-path:inset(0 0 0 var(--pos))}
+.wipebox input{opacity:0;cursor:ew-resize;touch-action:none;z-index:3}
+.wipebox:focus-within{outline:2px solid #edcf9f;outline-offset:3px}
+.wipebox b{position:absolute;top:11px;background:#2d261cd1;color:white;padding:6px 11px;font-size:14px;border-radius:8px}
+.leftTag{left:10px}.rightTag{right:10px}
+.divider{pointer-events:none;position:absolute;inset:0 auto 0 var(--pos);width:2px;background:#fff9ed;box-shadow:0 0 6px #0006}
+.divider span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:0;width:42px;height:42px;display:grid;place-items:center;background:var(--cream);color:#261e14;font:500 24px/1 system-ui;box-shadow:0 2px 9px #0005;border-radius:50%}
+#captions{justify-content:center;gap:20px;flex-shrink:0;color:#e3d6c6;font-size:14px;min-height:42px;margin:2px 0}
+#captions #goRoom{padding:0 13px;font-size:13px}
+#gfoot{flex-shrink:0;gap:10px;padding-top:12px;border-top:1px solid #ffffff21}
+#film{overflow:auto;min-width:0;flex:1;gap:6px;scrollbar-width:none;overscroll-behavior:contain}
+#film::-webkit-scrollbar,#filters::-webkit-scrollbar{display:none}
+#gfoot .navshot{width:38px;padding:0}
+#large{position:absolute;inset:0;background:#191613;z-index:9}
+#largepan{position:absolute;inset:0;overflow:auto;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain;cursor:zoom-out;display:grid;align-items:center}
+#largepan img{margin:auto;display:block;max-width:none}
+#small{position:absolute;right:max(17px,env(safe-area-inset-right));top:max(17px,env(safe-area-inset-top))}
+#copymsg{position:absolute;bottom:15%;border-radius:12px;left:50%;transform:translateX(-50%);padding:9px 20px;background:#15120feb}
+@media(hover:hover){
+  #abbar button:not([aria-pressed=true]):hover,#gallerybar button:hover,.navshot:hover,#film button:not([aria-current=true]):hover,#filters button:not([aria-pressed=true]):hover,#goRoom:hover,.shot:hover,.versions button[aria-pressed=false]:hover,#expandPhoto:hover{background:#fff2}
+}
+@media(min-width:1170px) and (min-height:630px){#gopt{margin:-42px 0 18px;max-width:45vw}#gallerybar h2{max-width:27vw;margin-right:auto;font-size:clamp(20px,1.76vw,28px)}#gallerybar .backbook+h2{max-width:calc(30vw - 106px)}}
+@media(max-width:1169px){#abbar{top:calc(var(--baset) + 63px)}}
+@media(max-width:720px),(max-height:580px){
+  #abbar{top:calc(var(--baset) + 53px);padding:3px 6px 3px 3px;max-width:97vw}
+  #abbar button,#abbar .versions button{height:34px;font-size:13px;padding:0 clamp(6px,1.8vw,10px);gap:3px}
+  #abbar b{margin:0 3px}
+  #abbar svg{width:15px;height:15px}
+  #book{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  #gallerybar{min-height:36px;gap:8px}#gallerybar h2{font-size:19px}
+  #gallerybar button,#gvers button,#filters button,#gfoot button{height:33px;font-size:13px;padding:0 10px}
+  #gallerybar #toList{padding:0 7px;gap:1px}
+  #gallerybar #shareShot,#gallerybar #leaveBook,#expandPhoto{width:34px;height:34px;padding:0}
+  #gallerybar #leaveBook span{display:none}#gallerytools{gap:6px}
+  #gopt{margin:9px 0 10px;gap:7px}
+  #gvers{padding:2px}
+  #presentation{gap:6px}
+  #filters{padding:6px 0;gap:3px}
+  #frames{gap:10px}
+  #captions{font-size:12px;line-height:1.6;gap:8px;margin:2px 0}
+  #captions #goRoom{height:34px;font-size:12px;padding:0 10px;gap:3px}
+  #gfoot{gap:3px;padding-top:8px}
+  #gfoot .navshot{width:32px;height:32px}
+  .pairname{font-size:13px}
+  .capture{gap:3px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:7px}
+  .tiles.overview img{aspect-ratio:1.08}
+  .shot{gap:5px}.shot span{font-size:13px;padding:0 2px}
+  .shot em{top:6px;left:6px;font-size:10px}
+  .tilehead{font-size:18px;margin:16px 2px 10px}
+}
+@media(max-width:375px){#abbar svg{display:none}#gvers button{font-size:12px;padding:0 8px}#abbar button,#abbar .versions button{padding-inline:6px}}
+@media(max-width:850px) and (orientation:portrait){#frames.mode-split{flex-direction:column}}
+@media(max-height:520px) and (orientation:landscape){
+ #abbar{top:max(8px,env(safe-area-inset-top));left:47%}
+ #abbar svg{display:none}#abbar .versions button,#abbar button{font-size:12px;padding:0 6px}#abbar b{margin:0}
+ .brand h1{max-width:16vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.logo{display:none}
+ #gallerybar h2{max-width:21vw;font-size:16px;margin-right:auto}
+ #gallerybar #toList span{display:none}#gallerybar #toList{height:30px;width:30px}
+ #gopt{align-self:center;margin:-36px 0 6px;position:relative}
+ #gvers button{height:28px;padding:0 8px;font-size:12px}
+ #captions{min-height:29px}#captions #goRoom{height:28px}#gfoot{padding-top:4px}#book{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(max-width:695px) and (orientation:landscape){#abbar{top:calc(var(--baset) + 33px)}}
+
+#film,#filters{scroll-snap-type:x proximity}
+#film button,#filters button{scroll-snap-align:center}
+#largepan{scrollbar-color:#b6a48b #2b261e}
+@media(min-width:1170px) and (max-width:1230px) and (min-height:630px){#gallerybar h2{max-width:24vw}}
+@media(max-width:349px){.brand p,.brand .logo{display:none}.brand h1{font-size:18px}}
+@media(max-width:700px) and (max-height:520px){#gallerybar h2{max-width:18vw}#gallerybar #shareShot{display:none}}
+@media (max-width:374px){#copy{display:flex}}
+
+#gallerybar #rule5{font-size:13px;border-color:#acc8b385;color:#e0ede2;white-space:nowrap;gap:4px;padding-inline:12px}
+#gallerybar #rule5[aria-pressed=true]{background:#c9e6d6;color:#18493f;border-color:#c9e6d6}
+.measured{position:relative;display:block;flex:1;min-width:0;min-height:0}
+#zoomwrap{position:relative;width:max-content;margin:auto}
+#album .dimensions{display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+#album.showMeasures .dimensions{display:block}
+#album .wipebox .divider{z-index:2}
+@media(max-width:720px),(max-height:580px){#gallerybar #rule5{font-size:12px;padding-inline:8px}}
+@media(max-width:359px){#gallerybar:has(#rule5:not([hidden])) #toList span{display:none}}
+@media(max-width:870px) and (max-height:520px) and (orientation:landscape){#gallerybar:has(#rule5:not([hidden])) h2{max-width:15vw}}
+
+#album .wipebox .dimensions{z-index:3}
+#album .wipebox input{z-index:4}
+
+#album.showMeasures .wipebox .doorMarks~.divider span{top:26%}
+@media(max-height:500px) and (orientation:landscape){
+ #album.showMeasures .wipebox .doorMarks~.divider span{width:34px;height:34px;font-size:19px}
+}
+
+</style>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -30,6 +311,11 @@
 <symbol id="more" viewBox="0 0 24 24"><path d="m5 15 7-6 7 6"/></symbol>
 <symbol id="link" viewBox="0 0 24 24"><path d="m10.5 6 2-2a5.3 5.3 0 0 1 7.5 7.5l-3.1 3.1a5.3 5.3 0 0 1-7.5 0m4.1 3.4-2 2A5.3 5.3 0 0 1 4 12.5l3.1-3.1a5.3 5.3 0 0 1 7.5 0"/></symbol>
 <symbol id="hand" viewBox="0 0 24 24"><path d="M8.8 13.1V4.5a1.6 1.6 0 1 1 3.2 0V11 8a1.55 1.55 0 0 1 3.1 0v3.5V9.4a1.55 1.55 0 1 1 3.1 0V13v-1.5a1.6 1.6 0 0 1 3.2 0V15c0 3.1-1 5-2.5 6.4h-9L4 14.8c-1.5-2.2.4-3.7 2-2.4l2.8 2.1Z"/></symbol>
+<symbol id="divide" viewBox="0 0 24 24"><path d="M12 2v20M9 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4M7.5 10 5.5 12l2 2m9-4 2 2-2 2"/></symbol>
+<symbol id="house" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 11h7V3m0 8h2m4 0h5m-8 10v-6h-3M7 15H3"/></symbol>
+<symbol id="photos" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="8" cy="9" r="1.7"/><path d="m3 17 5-4 3 2 5-5 5 5"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </defs></svg>
 <main id="viewer" aria-label="全景漫游">
   <div id="world" tabindex="0" role="application" aria-label="拖动或按方向键环顾，手指捏合或滚轮缩放"><canvas id="pano"></canvas></div>
@@ -53,7 +339,7 @@
     <button id="auto" aria-label="自动环视" aria-pressed="false" title="自动环视"><svg><use href="#spin"/></svg></button>
   </div>
   <footer class="ui">
-    <div id="tip"><svg><use href="#hand"/></svg>拖动环顾，轻点圆环切换空间</div>
+    <div id="tip"><svg><use href="#hand"/></svg>拖动环顾，点 A / B 切换卫浴布局</div>
     <div id="dock" class="glass">
       <button id="all" aria-label="全部空间" title="全部空间"><svg><use href="#grid"/></svg><span>全部空间</span></button>
       <nav id="rail" aria-label="空间导航"></nav>
@@ -68,8 +354,694 @@
     <div class="heading"><div><h2 id="alltitle">全部空间</h2><p id="count"></p></div><button id="close" class="circle" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
     <div id="rooms"></div>
   </dialog>
-  <dialog id="linkbox" class="glass"><div class="heading"><h2>当前视角</h2><button class="circle" aria-label="关闭"><svg><use href="#x"/></svg></button></div><input id="url" aria-label="当前视角链接" readonly><p>同一局域网内可打开</p></dialog>
+  <dialog id="linkbox" class="glass"><div class="heading"><h2>当前视角</h2><button class="circle" aria-label="关闭"><svg><use href="#x"/></svg></button></div><input id="url" aria-label="当前视角链接" readonly><p>复制链接即可分享此视角。</p></dialog>
+<nav id="abbar" class="ui glass" aria-label="卫浴方案与图片">
+  <div class="versions" role="group" aria-label="卫浴布局">
+    <button id="schemeA" aria-pressed="true" title="方案 A · 马桶和淋浴各一间">A 独立</button>
+    <button id="schemeB" aria-pressed="false" title="方案 B · 马桶与淋浴合并">B 合并</button>
+  </div>
+  <b></b>
+  <button id="abopen" title="卫浴同机位对比"><svg><use href="#divide"/></svg>卫浴对比</button>
+  <button id="topview"><svg><use href="#house"/></svg>顶视图</button>
+  <button id="showPhotos"><svg><use href="#photos"/></svg>图集</button>
+</nav>
+<dialog id="album" aria-label="全屋图集与卫浴对比">
+  <div id="book">
+    <div id="gallerybar">
+      <button class="backbook" id="toList"><svg><use href="#prev"/></svg><span>图集</span></button>
+      <h2 id="gt">全屋图集</h2>
+      <div id="gallerytools">
+        <button id="rule5" hidden aria-pressed="false">对齐线</button>
+        <button id="shareShot" aria-label="复制图片页面链接" title="复制图片页面链接"><svg><use href="#link"/></svg></button>
+        <button id="leaveBook" title="返回全景"><svg><use href="#x"/></svg><span>返回全景</span></button>
+      </div>
+    </div>
+    <div id="gopt">
+      <div id="gvers" class="versions" role="group" aria-label="图片布局">
+        <button data-version="a">A 独立</button><button data-version="b">B 合并</button>
+        <button data-version="split">并排看</button><button data-version="wipe">滑动对比</button>
+      </div>
+      <span id="same">两版一致</span>
+      <button id="expandPhoto" aria-label="放大图片" title="放大图片"><svg><use href="#plus"/></svg></button>
+    </div>
+    <nav id="filters" aria-label="照片分类"></nav>
+    <div id="gridshots" tabindex="0"></div>
+    <div id="presentation" hidden>
+      <div id="frames"></div>
+      <div id="captions"><span id="photocaption"></span><button id="goRoom"><svg><use href="#spin"/></svg>进入全景</button></div>
+      <div id="gfoot">
+        <button id="previous" class="navshot" aria-label="上一张"><svg><use href="#prev"/></svg></button>
+        <nav id="film" aria-label="选择画面"></nav>
+        <button id="next" class="navshot" aria-label="下一张"><svg><use href="#next"/></svg></button>
+      </div>
+    </div>
+    <div id="large" hidden><div id="largepan"><div id="zoomwrap"><img alt=""></div></div><button id="small" class="glass circle" aria-label="退出放大"><svg><use href="#x"/></svg></button></div>
+    <div id="copymsg" role="status" hidden></div>
+  </div>
+</dialog>
 </main>
-<script src="tour.js"></script>
+<!--offline-->
+<script>
+'use strict';
+(()=>{
+const $=s=>document.getElementById(s), PI=Math.PI, DEG=PI/180, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const file=src=>window.TOUR_FILES?.[src]||(src+'?v=6');
+const rooms=[["living","客厅",-14,-7,84],["lounge","沙发区",-171,-6,84],["balcony","景观阳台",61,-10,79],["dining","餐厅",-98,-7,85],["kitchen","厨房",90,-12,88],["laundry","生活阳台",-15,-13,82],["wash","洗手台",107,-13,87],["shower","淋浴房",57,-14,91],["wc","马桶间",9,-21,87],["foyer","玄关",-74,-6,83],["store","800 库",-27,-8,86],["hall","过道",-91,-7,84],["bed","主卧",51,-11,84],["closet","衣帽间",178,-11,86],["study","双人书房",5,-12,84],["spare","预留房",-119,-7,80],["passage","卫浴过道",93,-10,86]];
+rooms.push(['threshold','垭口全景',100,-4,102],['spray','马桶前方',179,-9,98]);
+const byId=Object.fromEntries(rooms.map(([id,name,yaw,pitch,fov])=>[id,{id,name,yaw,pitch,fov}]));
+Object.assign(byId.living,{yaw:-10,pitch:-4,fov:96});
+Object.assign(byId.lounge,{yaw:-154,pitch:-5,fov:95});
+Object.assign(byId.dining,{yaw:-78,pitch:-8,fov:94});
+Object.assign(byId.kitchen,{pitch:-9,fov:96});
+Object.assign(byId.wash,{yaw:120,pitch:-9,fov:98});
+Object.assign(byId.shower,{pitch:-23,fov:100});
+Object.assign(byId.wc,{pitch:-29,fov:95});
+Object.assign(byId.hall,{yaw:-79,fov:97});
+Object.assign(byId.bed,{pitch:-8,fov:95});
+Object.assign(byId.passage,{yaw:60,pitch:-6,fov:95});
+const routes={
+  living:[['balcony',-9,-14],['lounge',-24,-31],['spare',-37,-5,1],['dining',-143,-19],['wash',164,-13],['hall',124,-16]],
+  lounge:[['living',175,-21],['dining',-172,-9],['balcony',-12,-28],['spare',-88,-12,1],['hall',148,-10]],
+  balcony:[['lounge',166,-28],['living',-166,-15]],
+  spare:[['lounge',57,-12,1]],
+  dining:[['living',-23,-20],['balcony',-10,-9],['hall',99,-23],['wash',176,-17],['foyer',-133,-11]],
+  hall:[['bed',8,-10,1],['study',171,-11,1],['kitchen',137,-12,1],['dining',-86,-19],['living',-58,-13]],
+  kitchen:[['hall',-89,-17,1],['laundry',90,-12,1]],laundry:[['kitchen',-116,-12,1]],
+  bed:[['closet',106,-14],['hall',-173,-13,1]],
+  closet:[['bed',-13,-15]],study:[['hall',-36,-12,1]],
+  wash:[['dining',-30,-20],['hall',55,-14],['passage',179,-21],['shower',156,-10,1]],
+  passage:[['wc',154,-11,1],['shower',39,-11,1],['foyer',-160,-22],['wash',1,-18],['dining',-14,-7]],
+  shower:[['passage',-59,-15,1]],wc:[['passage',-44,-15,1]],
+  foyer:[['store',-44,-10,1],['passage',10,-23],['wc',76,-13,1],['dining',4,-9]],
+  store:[['foyer',-179,-13,1]]
+};
+
+const order=['living','threshold','wash','passage','shower','wc','spray','kitchen','study','dining','bed','balcony','lounge','laundry','closet','foyer','store','hall','spare'];
+const canvas=$('pano'),world=$('world'),viewer=$('viewer'),rail=$('rail'),atlas=$('atlas'),linkbox=$('linkbox');
+let yaw=-10,pitch=-4,fov=96,room=null,night=false,spin=false,busy=false,frame=0,last=0,job=0,srcImg=null,toastTimer,loadRetry;
+let w=0,h=0,spreadX=1,spreadY=1,pins=[],points=new Map(),gesture=null,vx=0,vy=0,dragged=false,activeDrag=false;
+let scheme='a',requested='a';
+const impacted=new Set('living lounge balcony dining wash shower wc foyer hall passage threshold spray'.split(' '));
+const prefix=(id,v)=>['study','kitchen'].includes(id)?'new-':v==='b'&&impacted.has(id)?'b-':v==='a'&&impacted.has(id)?'a-':'';
+const labelB={wash:'洗手区外',wc:'合并卫浴',shower:'洗手台前',spray:'淋浴位'};
+const roomName=(id,v=scheme)=>(v==='b'&&labelB[id])||byId[id].name;
+const thumbSrc=(id,v)=>file(prefix(id,v)+'thumb-'+id+'.webp');
+const sphereSrc=(id,v,dim)=>file(prefix(id,v)+'pano-'+id+(dim?'-night':'')+'.webp');
+const versionName=v=>v==='b'?'B 合并':'A 独立';
+const bRoutes={
+ wash:[['dining',-30,-20],['hall',55,-14],['passage',179,-21],['shower',147,-17],['threshold',-96,-20]],
+ passage:[['wc',154,-11,1],['shower',63,-18],['foyer',-160,-22],['wash',1,-18],['dining',-14,-7]],
+ shower:[['passage',-110,-20],['wash',-31,-14],['threshold',-57,-19]],
+ wc:[['passage',-44,-15,1],['spray',165,-14,0]],
+ spray:[['passage',-122,-11,1],['wc',3,-33]],
+ threshold:[['wash',81,-17],['shower',124,-16],['hall',64,-10],['dining',43,-21]]
+};
+function syncVersion(){
+  $('schemeA').setAttribute('aria-pressed',String(scheme==='a'));
+  $('schemeB').setAttribute('aria-pressed',String(scheme==='b'));
+  for(const btn of document.querySelectorAll('.card[data-id]')){
+    const id=btn.dataset.id,im=btn.querySelector('img');
+    btn.ariaLabel=btn.querySelector('span').textContent=roomName(id);
+    if(im.dataset.version!==prefix(id,scheme)){im.dataset.version=prefix(id,scheme);im.src=thumbSrc(id,scheme)}
+  }
+}
+function swap(v){
+  if(v===scheme&&!busy)return;
+  const choice=room?.id||'threshold';
+  load(choice,night,room?[yaw,pitch,fov]:null,false,v)
+}
+$('schemeA').onclick=()=>swap('a');
+$('schemeB').onclick=()=>swap('b');
+routes.wash.push(['threshold',-96,-20]);
+routes.wc.push(['spray',167,-14]);
+routes.threshold=[['wash',82,-18],['shower',125,-8,1],['hall',64,-10],['dining',43,-20]];
+routes.spray=[['passage',-122,-11,1],['wc',3,-33]];
+routes.dining.push(['threshold',-120,-29]);
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function notify(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').classList.add('on');toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2100)}
+function hideTip(){$('tip').classList.add('gone')}
+const wrap=x=>((x+180)%360+360)%360-180;
+
+// Each pixel is a ray from a rectilinear camera. The unwrapped texture faces +Y at its center.
+function shaderView(c){
+  const gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
+  if(!gl) return null;
+  const program=gl.createProgram();
+  function shader(type,text){
+    const sh=gl.createShader(type);gl.shaderSource(sh,text);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program,sh);gl.deleteShader(sh)
+  }
+  shader(gl.VERTEX_SHADER,'attribute vec2 a; varying vec2 uv; void main(){uv=a;gl_Position=vec4(a,0.,1.);}');
+  shader(gl.FRAGMENT_SHADER,`precision highp float;
+    varying vec2 uv; uniform vec2 spread; uniform vec4 ang; uniform sampler2D pano;
+    void main(){
+      vec2 xy=uv*spread;
+      float f=ang.w-xy.y*ang.z;
+      vec3 r=normalize(vec3(ang.x*f+ang.y*xy.x,ang.y*f-ang.x*xy.x,ang.z+ang.w*xy.y));
+      float u=0.5+atan(r.x,r.y)*0.15915494309;
+      float v=0.5-asin(clamp(r.z,-1.,1.))*0.31830988618;
+      gl_FragColor=texture2D(pano,vec2(u,v));
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('WebGL shader');
+  gl.useProgram(program);
+  const a=gl.getAttribLocation(program,'a');
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  const spread=gl.getUniformLocation(program,'spread'),ang=gl.getUniformLocation(program,'ang');
+  const top=gl.getParameter(gl.MAX_TEXTURE_SIZE),tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const [key,val] of [[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,key,val);
+  return {
+    upload(img){
+      if(img.width>top){
+        const q=document.createElement('canvas');q.width=top;q.height=top/2;
+        q.getContext('2d').drawImage(img,0,0,q.width,q.height);img=q
+      }
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img)
+    },
+    draw(sy,cy,sp,cp){
+      const ratio=Math.min(window.devicePixelRatio||1,2.25,2680/Math.max(w,h));
+      const W=Math.round(w*ratio),H=Math.round(h*ratio);
+      if(c.width!==W||c.height!==H){c.width=W;c.height=H;gl.viewport(0,0,W,H)}
+      gl.uniform2f(spread,spreadX,spreadY);gl.uniform4f(ang,sy,cy,sp,cp);gl.drawArrays(gl.TRIANGLES,0,3)
+    }
+  }
+}
+// Software projection keeps the tour interactive in browsers without WebGL.
+function canvasView(c){
+  const ctx=c.getContext('2d',{alpha:false}); let tex,iw,ih,im,out;
+  const lut=new Float64Array(4097);
+  for(let i=0;i<lut.length;i++)lut[i]=Math.atan(i/4096);
+  function angle(a,b){
+    const x=Math.abs(a),y=Math.abs(b);
+    let z=x>y?PI/2-lut[0|y/x*4096]:lut[0|x/y*4096];
+    if(b<0)z=PI-z;return a<0?-z:z;
+  }
+  return {
+    upload(img){
+      const q=document.createElement('canvas');iw=q.width=img.width;ih=q.height=img.height;
+      const t=q.getContext('2d',{willReadFrequently:true});t.drawImage(img,0,0);
+      tex=new Uint32Array(t.getImageData(0,0,iw,ih).data.buffer);
+      q.width=q.height=1;
+    },
+    draw(sy,cy,sp,cp){
+      let ratio=Math.min(devicePixelRatio||1,(spin||activeDrag||Math.abs(vx)+Math.abs(vy)>.006?720:1900)/Math.max(w,h));
+      const W=Math.round(w*ratio),H=Math.round(h*ratio);
+      if(!im||W!==c.width||H!==c.height){c.width=W;c.height=H;im=ctx.createImageData(W,H);out=new Uint32Array(im.data.buffer)}
+      const unit=iw/(2*PI),kx=2*spreadX/W,ky=2*spreadY/H;
+      let j=0;
+      for(let y=0;y<H;y++){
+        const d=spreadY-(y+.5)*ky,f=cp-d*sp,v=sp+d*cp;
+        for(let x=0;x<W;x++){
+          const p=(x+.5)*kx-spreadX;
+          const u=((iw*.5+angle(f*sy+p*cy,f*cy-p*sy)*unit)|0)&(iw-1);
+          const z=clamp(0|(ih*.5-angle(v,Math.sqrt(p*p+f*f))*unit),0,ih-1);
+          out[j++]=tex[z*iw+u]
+        }
+      }
+      ctx.putImageData(im,0,0)
+    }
+  }
+}
+let renderer;
+function initRender(){
+  try{renderer=shaderView(canvas)}catch(e){renderer=null}
+  if(!renderer){
+    const c=document.createElement('canvas');c.id='pano';canvas.replaceWith(c);
+    renderer=canvasView(c)
+  }
+}
+initRender();
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();setSpin(false)});
+canvas.addEventListener('webglcontextrestored',()=>{initRender();if(srcImg)renderer.upload(srcImg);paint()});
+function size(){
+  w=Math.max(1,world.clientWidth);h=Math.max(1,world.clientHeight);
+  const factor=Math.tan(fov*DEG/2);
+  spreadX=factor*Math.min(1.13,Math.max(1,w/h/1.94))*Math.min(1,Math.pow(w/h,.74));
+  spreadY=spreadX*h/w;
+}
+function draw(){
+  if(!srcImg||document.hidden)return;
+  size();
+  const sy=Math.sin(yaw*DEG),cy=Math.cos(yaw*DEG),sp=Math.sin(pitch*DEG),cp=Math.cos(pitch*DEG);
+  renderer.draw(sy,cy,sp,cp);
+  const taken=[];
+  for(const hit of pins){
+    const {el,theta,phi}=hit;
+    const dx=Math.sin(theta-yaw*DEG)*Math.cos(phi),dot=Math.cos(theta-yaw*DEG)*Math.cos(phi);
+    const depth=cp*dot+sp*Math.sin(phi),dh=-sp*dot+cp*Math.sin(phi);
+    const x=w*.5*(1+dx/(depth*spreadX)),y=h*.5*(1-dh/(depth*spreadY));
+    const show=depth>.035&&x>48&&x<w-48&&y>(h<510?106:w<1170?157:108)&&y<h-(h<500?73:w<650?103:127)
+      &&!(x>w-85&&Math.abs(y-h*.47)<(w<650?63:116))
+      &&!taken.some(([a,b])=>Math.abs(a-x)<(w<650?86:100)&&Math.abs(b-y)<64);
+    el.hidden=!show;
+    if(show){taken.push([x,y]);el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) translate(-50%,-50%)'}
+  }
+}
+function tick(time){
+  frame=0;const dt=Math.min(40,time-last||16);last=time;
+  if(spin)yaw+=dt*.0068;
+  if(!points.size&&!spin){
+    yaw+=vx*dt;pitch+=vy*dt;
+    const decay=Math.exp(-dt/162);vx*=decay;vy*=decay;
+    if(Math.abs(vx)+Math.abs(vy)<.003)vx=vy=0
+  }
+  pitch=clamp(pitch,-89.5,89.5);yaw=wrap(yaw);
+  draw();
+  if(!document.hidden&&(spin||vx||vy))paint()
+}
+function paint(){if(!frame)frame=requestAnimationFrame(tick)}
+function reset(){vx=vy=0;setSpin(false);if(room)({yaw,pitch,fov}=room);paint()}
+function zoom(delta){if(!room)return;fov=clamp(fov+delta,36,110);hideTip();paint()}
+function setSpin(v){
+  spin=v;vx=vy=0;$('auto').setAttribute('aria-pressed',String(v));
+  $('auto').title=$('auto').ariaLabel=v?'暂停环视':'自动环视';
+  $('auto').firstElementChild.firstElementChild.setAttribute('href',v?'#pause':'#spin');
+  paint()
+}
+function setClean(clean){
+  viewer.classList.toggle('clean',clean);$('restore').hidden=!clean;
+  for(let el of document.querySelectorAll('.ui'))el.inert=clean;
+  hideTip()
+}
+function spotList(){
+  pins=[];$('spots').replaceChildren();
+  for(const [id,y,p,door] of ((scheme==='b'&&bRoutes[room.id])||routes[room.id])){
+    const el=document.createElement('button');el.className='spot'+(door?' passage':'');
+    el.innerHTML='<span>'+roomName(id)+'</span><i></i>';el.ariaLabel='进入'+roomName(id);el.hidden=true;
+    el.onclick=()=>load(id,night);$('spots').append(el);
+    pins.push({el,theta:y*DEG,phi:p*DEG});
+  }
+}
+
+
+function card(id,el){
+  const btn=document.createElement('button');
+  btn.className='card';btn.dataset.id=id;btn.ariaLabel=byId[id].name;
+  const im=new Image();im.src=thumbSrc(id,scheme);im.dataset.version=prefix(id,scheme);im.alt='';im.draggable=false;
+  const lbl=document.createElement('span');lbl.textContent=byId[id].name;
+  btn.append(im,lbl);el.append(btn);
+  btn.onclick=()=>{if(atlas.open)atlas.close();load(id,night)}
+}
+for(const id of order){card(id,rail);card(id,$('rooms'))}
+$('count').textContent=order.length+' 个视点 · 日间与夜间';
+const scrollShading=()=>rail.classList.toggle('end',rail.scrollWidth-rail.clientWidth-rail.scrollLeft<5);
+rail.addEventListener('scroll',scrollShading,{passive:true});
+
+rail.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}},{passive:false});
+function showCurrent(behavior='auto'){
+  if(!room)return;
+  for(const el of document.querySelectorAll('.card'))el.setAttribute('aria-current',String(el.dataset.id===room.id));
+  const el=rail.querySelector('[aria-current=true]');
+  if(!el)return;
+  let left=el.getBoundingClientRect().left-rail.getBoundingClientRect().left;
+  if(left<3||left+el.offsetWidth>rail.clientWidth-15)
+    rail.scrollBy({left:left+(el.offsetWidth-rail.clientWidth)/2,behavior:reduce?'auto':behavior});
+  scrollShading();
+}
+function hash(exact=false){
+  if(!room)return '';
+  return '#'+room.id+(night?'/night':'/day')+(exact?'/'+[yaw,pitch,fov].map(v=>Math.round(v*10)/10).join(','):'')+(scheme==='b'?'/b':'')
+}
+async function load(id,dim=false,start=null,fromLink=false,next=requested){
+  requested=next;
+  if(!Object.prototype.hasOwnProperty.call(byId,id))id='living';
+  if(room&&room.id===id&&night===dim&&scheme===next&&!busy&&!start){reset();return}
+  const keep=room?.id===id&&!start,token=++job,first=!room;
+  if(!first){setSpin(false);hideTip()}
+  busy=true;$('fail').hidden=true;viewer.classList.add('loading');
+  loadRetry=()=>load(id,dim,start,fromLink,next);
+  const img=new Image();
+  img.decoding='async';
+  try{
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=sphereSrc(id,next,dim)});
+    if(token!==job)return;
+    if(img.width!==img.height*2)throw Error('Incorrect panorama aspect');
+    renderer.upload(img);srcImg=img;
+    room=byId[id];night=dim;scheme=next;syncVersion();
+    if(!keep)({yaw,pitch,fov}=room);
+    if(start){[yaw,pitch,fov]=start;fov=clamp(fov,36,110);pitch=clamp(pitch,-89.5,89.5);yaw=wrap(yaw)}
+    $('day').setAttribute('aria-pressed',String(!dim));$('night').setAttribute('aria-pressed',String(dim));
+    $('roomTitle').textContent=roomName(id);document.title=roomName(id)+' · '+versionName(scheme)+' · '+(dim?'夜间':'日间')+' | 中古之家 360° 漫游';
+    if(!fromLink&&!album.open)try{history.replaceState(null,'',hash(!!start||keep))}catch{}
+    showCurrent(first?'auto':'smooth');spotList();draw();
+    if(!first&&!reduce&&typeof world.animate==='function')world.animate([{opacity:.48},{opacity:1}],{duration:285,easing:'ease-out'});
+    if(first)setTimeout(hideTip,4800);
+  }catch(e){
+    if(token===job){requested=scheme;$('fail').hidden=false;console.warn('Panorama unavailable',id,e)}
+  }finally{if(token===job){busy=false;viewer.classList.remove('loading')}}
+}
+function navigate(){
+  let [id,mode,dir,ab]=location.hash.slice(1).split('/'),values=dir?.split(',').map(Number);
+  if(['photos','compare','top'].includes(id)){
+    const target=id==='top'?'66':id==='compare'?'plan':mode;
+    let v=dir||mode;
+    if(id==='compare')v='split';
+    if(!['a','b','split','wipe'].includes(v))v='a';
+    const ph=photoById.get(target);
+    if(!room)load(ph?.room||'living',ph?nightShots.has(ph.id):false,null,true,v==='b'?'b':'a');
+    openBook(ph?ph.id:null,v,ph?.section==='卫浴对比'?'卫浴对比':'全部',true);
+    return;
+  }
+  if(album.open)album.close();
+  load(id||'living',mode==='night',values?.length===3&&values.every(Number.isFinite)?values:null,true,ab==='b'||dir==='b'?'b':'a')
+}
+function pointerState(){
+  const [a,b]=[...points.values()];
+  if(!a)return null;
+  return {x:a.x,y:a.y,d:b?Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)):0,t:performance.now()}
+}
+world.addEventListener('pointerdown',e=>{
+  if(!room||e.button!==0)return;
+  e.preventDefault();hideTip();setSpin(false);world.setPointerCapture(e.pointerId);
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  gesture=pointerState();dragged=points.size>1;activeDrag=true;
+  world.classList.add('grab')
+});
+world.addEventListener('pointermove',e=>{
+  if(!points.has(e.pointerId))return;
+  const a=gesture;points.set(e.pointerId,{x:e.clientX,y:e.clientY});const b=pointerState();
+  if(points.size>1){
+    if(a.d>0)zoom((1-b.d/a.d)*fov*.85);vx=vy=0;dragged=true
+  }else{
+    if(!dragged&&Math.abs(b.x-a.x)+Math.abs(b.y-a.y)<4)return;
+    dragged=true;
+    const dx=(a.x-b.x)*Math.atan(spreadX)*2/w/DEG,dy=(b.y-a.y)*Math.atan(spreadY)*2/h/DEG;
+    yaw+=dx;pitch+=dy;const dt=Math.max(9,b.t-a.t);
+    if(!reduce){vx=clamp(vx*.43+.57*dx/dt,-.17,.17);vy=clamp(vy*.43+.57*dy/dt,-.13,.13)}
+  }
+  gesture=b;paint();
+});
+function end(e){
+  if(!points.has(e.pointerId))return;
+  points.delete(e.pointerId);
+  if(!points.size){
+    if(e.type==='pointerup'&&!dragged)setClean(!viewer.classList.contains('clean'));
+    if(!gesture||performance.now()-gesture.t>68||e.type!=='pointerup')vx=vy=0;
+    world.classList.remove('grab');activeDrag=false
+  }else{vx=vy=0;dragged=true}
+  gesture=pointerState();paint()
+}
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])world.addEventListener(ev,end);
+world.addEventListener('wheel',e=>{e.preventDefault();zoom(clamp(e.deltaY*(e.deltaMode===1?2.45:.062),-12,12))},{passive:false});
+$('zoomIn').onclick=()=>zoom(-10);$('zoomOut').onclick=()=>zoom(10);$('home').onclick=reset;
+$('auto').onclick=()=>{hideTip();setSpin(!spin)};
+$('day').onclick=()=>{if(night||busy)load(room?.id||'living',false)};
+$('night').onclick=()=>{if(!night||busy)load(room?.id||'living',true)};
+$('hide').onclick=()=>setClean(true);$('restore').onclick=()=>setClean(false);
+$('again').onclick=()=>loadRetry?.();
+$('all').onclick=()=>{
+  setSpin(false);hideTip();atlas.showModal();
+  $('rooms').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+};
+$('close').onclick=()=>atlas.close();linkbox.querySelector('button').onclick=()=>linkbox.close();
+for(const d of [linkbox,atlas]){
+  if(typeof d.showModal!=='function'){
+    d.showModal=()=>{d.open=true;d.setAttribute('open','');d.style.display='block';d.style.position='fixed';d.style.zIndex='100';d.style.top='7%';d.style.left='0';d.style.right='0'};
+    d.close=()=>{d.open=false;d.removeAttribute('open');d.style.display='none'};
+    d.close()
+  }
+}
+for(const d of [linkbox,atlas])d.onclick=e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}};
+$('copy').hidden=location.protocol==='file:';
+$('copy').onclick=async()=>{
+  if(!room)return;
+  const link=location.href.split('#')[0]+hash(true);
+  try{await navigator.clipboard.writeText(link);notify('已复制当前视角链接')}
+  catch{linkbox.showModal();$('url').value=link;$('url').select();try{if(document.execCommand('copy')){linkbox.close();notify('已复制当前视角链接')}}catch{}}
+};
+const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function fsText(){
+  const active=!!fullscreen();
+  $('fullBtn').title=$('fullBtn').ariaLabel=active?'退出全屏':'全屏';
+  $('fullBtn').firstElementChild.firstElementChild.setAttribute('href',active?'#min':'#full');paint()
+}
+$('fullBtn').onclick=async()=>{
+  try{
+    if(fullscreen())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else if(viewer.requestFullscreen||viewer.webkitRequestFullscreen)await (viewer.requestFullscreen||viewer.webkitRequestFullscreen).call(viewer);
+    else setClean(true)
+  }catch{setClean(true)}
+};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fsText));
+document.addEventListener('keydown',e=>{
+  if(album.open||atlas.open||linkbox.open||e.altKey||e.ctrlKey||e.metaKey||!room)return;
+  switch(e.key){
+    case 'ArrowLeft':setSpin(false);yaw-=7;break;
+    case 'ArrowRight':setSpin(false);yaw+=7;break;
+    case 'ArrowUp':setSpin(false);pitch+=6;break;
+    case 'ArrowDown':setSpin(false);pitch-=6;break;
+    case '=':case '+':zoom(-6);break;
+    case '-':zoom(6);break;
+    case 'Home':case '0':reset();break;
+    case 'Escape':setClean(false);setSpin(false);break;
+    default:return
+  }
+  e.preventDefault();hideTip();paint()
+});
+const photoGroups=[
+ ['总览',[
+ ['66','全屋顶视图','living'],['1','全屋鸟瞰','living'],
+ ['86','门口顶视图','hall','下方通往书房，右侧通往厨房。两版的书房门都向下移了 20 厘米，门洞宽 85 厘米。'],
+ ['87','从过道看书房门','hall','左侧是厨房玻璃门，正前方是书房门。两道门套沿过道方向错开约 19 厘米。']]],
+ ['卫浴对比',[
+ ['plan','卫浴顶视图','threshold','以左侧冰箱旁短墙为准，A 版对齐淋浴房上沿，B 版对齐洗手台薄拱隔断和垭口外沿。'],
+ ['front','餐厅看垭口','threshold','A 版台面向淋浴墙延伸至 93.8 厘米。B 版台面宽 86.8 厘米，洗手台和垭口向入户方向移了 105 厘米。'],
+ ['entry','从玄关看','passage','A 版先经过淋浴门，B 版从过道直接进入开放洗手区。'],
+ ['slice','卫浴侧剖面','threshold','从左至右是客餐厅方向、固定管井和入户方向。马桶与管井位置相同。'],
+ ['nozzle','马桶前方','spray','A 版的白色收纳柜含门板深 30 厘米，柜门距马桶前沿约 65 厘米。B 版取消柜子，在这里装花洒和地漏。'],
+ ['13','台盆与走道','wash'],['14','淋浴区','shower'],['15','马桶与管井','wc'],['25','薄拱隔断','wash'],['26','洗手区侧墙','wash'],['27','透光玻璃砖','passage'],['49','双弧垭口','threshold'],['65','拱框与水波纹玻璃','threshold'],['79','洗手台与鱼骨纹','wash'],['80','花砖与地漏','shower']]],
+ ['玄关',[
+ ['69','烟道与过道柜','passage','从入户到餐厅依次是刷白的固定烟道、两扇通顶储藏柜和黑色弧面手办柜。烟道按原首格估算占地约 38 × 37 厘米。'],
+ ['21','弧面手办柜','wash','靠餐厅的转角做半径 38 厘米的哑黑展示柜，配透明弧形玻璃门，保留原过道宽度。'],
+ ['88','手办柜近景','wash','弧形玻璃门内分五层陈列，哑黑层板下藏暖光。手办为摆放示意。'],
+ ['89','手办柜夜景','wash','每一层单独打光。柜体和入户侧白色烟道在两个方案里位置相同。'],
+ ['19','玄关柜与洞洞板','foyer'],['16','800 库层架','store']]],
+ ['厨房',[
+ ['37','双一字厨房','kitchen','吊柜与地柜使用同款暖樱桃木，搭配灰绿釉面砖和浅米色莱姆石。'],['74','厨房夜景','kitchen'],['77','竖砖与灶具','kitchen'],['78','水槽与吊柜','kitchen'],['81','莱姆石地面','kitchen'],['38','生活阳台平开门','kitchen'],['82','生活阳台','laundry']]],
+ ['电竞房',[
+ ['84','双人电竞房 · 夜景','study','两张黑色升降桌共用一面洞洞板，青蓝和紫红灯光分别照亮两个工位。'],['83','双工位正面 · 夜景','study'],['85','桌面细节 · 夜景','study'],['52','双人电竞房 · 日间','study'],['53','黑色升降桌与罗马帘','study'],['54','升起桌面与拉出活动柜','study'],['59','屏幕与洞洞板','study']]],
+ ['客餐厅',[
+ ['6','沙发与过道','living'],['3','客厅与电视柜','lounge'],['17','餐厅望向阳台','dining'],['64','沙发背墙成品柜','lounge'],['61','客厅环形灯带','living'],['51','阳台拱门','living'],['57','客厅合帘','balcony'],['5','阳台 L 形半柜','balcony'],['4','成品餐边柜','dining'],['23','冰箱与绿萝','dining'],['39','圆桌与单头吊灯','dining'],['41','四人餐位','dining'],['70','客厅夜景','living'],['71','夜间望向客厅','dining'],['72','晚餐时分','dining']]],
+ ['主卧',[
+ ['7','主卧','bed'],['8','衣帽间拱门','closet'],['63','衣帽间合帘','bed'],['33','梳妆台与五斗柜','bed'],['55','双轨窗帘','bed'],['73','主卧夜景','bed']]]
+];
+const pairs=new Set('plan front entry slice nozzle 66 1 86 87 64 6 13 14 15 21 89 25 26 27 41 49 65 79 80 70'.split(' '));
+const align=new Set('plan front entry slice nozzle 66 1 86 87 64 6 15 21 89 41 49 70'.split(' '));
+const photos=photoGroups.flatMap(([section,items])=>items.map(([id,title,room,caption])=>({id,title,room,caption,section,paired:pairs.has(id),aligned:align.has(id)})));
+const photoById=new Map(photos.map(p=>[p.id,p]));
+const nightShots=new Set(['70','71','72','73','74','83','84','85','89']);
+const photoFile=(p,v)=>file('still-'+(p.paired?v+'-':'')+p.id+'.webp');
+const album=$('album'),frames=$('frames'),film=$('film'),large=$('large'),grid=$('gridshots');
+let active=null,filter='全部',compareMode='a',galleryScheme='a',oldY=0,clipTimer;
+
+const photoList=()=>filter==='全部'?photos:photos.filter(p=>p.section===filter);
+function el(tag,cls,txt){
+  const n=document.createElement(tag);n.className=cls||'';if(txt)n.textContent=txt;return n
+}
+function rememberPhoto(){
+  if(!album.open)return;
+  const path=active?'#photos/'+active.id+'/'+(active.paired?compareMode:galleryScheme):'#photos/all/'+galleryScheme;
+  try{history.replaceState(null,'',path)}catch{}
+}
+function exitPhotos(){
+  if(!album.open)return;
+  large.hidden=true;album.close();
+  if(room&&galleryScheme!==scheme)swap(galleryScheme);
+  else if(room)try{history.replaceState(null,'',hash(true))}catch{}
+  else load('living',false,null,false,galleryScheme);
+}
+function openBook(id=null,which=scheme,section='全部',linked=false){
+  if(viewer.classList.contains('clean'))setClean(false);
+  setSpin(false);hideTip();large.hidden=true;oldY=0;
+  galleryScheme=which==='a'||which==='b'?which:(linked?'a':scheme);
+  compareMode=which;filter=section;
+  if(!album.open)album.showModal();
+  showPage(photoById.get(id)||null)
+}
+function setMode(mode){
+  if(mode==='a'||mode==='b')galleryScheme=mode;
+  compareMode=mode;showPage(active)
+}
+function makeList(){
+  for(const [section] of photoGroups){
+    if(filter!=='全部'&&section!==filter)continue;
+    const items=photos.filter(p=>p.section===section);
+    let g=el('section',section==='总览'?'tiles overview':'tiles'),h=el('h3','tilehead',section);
+    h.append(el('small','',String(items.length).padStart(2,'0')));
+    grid.append(h,g);
+    for(const p of items){
+      const b=el('button','shot'),im=new Image();
+      im.alt='';im.loading='lazy';im.decoding='async';im.src=photoFile(p,galleryScheme);
+      b.append(im,el('span','',p.title));
+      if(p.aligned)b.append(el('em','','A / B'));
+      b.onclick=()=>{oldY=grid.scrollTop;showPage(p)};
+      g.append(b)
+    }
+  }
+  grid.scrollTop=oldY;
+}
+const rule=$('rule5');
+let showRule=location.hash==='#compare'||location.hash.startsWith('#photos/plan/');
+rule.setAttribute('aria-pressed',String(showRule));album.classList.toggle('showMeasures',showRule);
+const guideViews=new Set(['86','plan']);
+function measure5(p,host){
+  if(!guideViews.has(p.id))return;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.classList.add('dimensions');svg.classList.toggle('doorMarks',p.id==='86');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('viewBox',p.id==='plan'?'0 0 4600 4600':'0 0 3620 3113.6');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  const label=(x,y,w,t)=>'<g transform="translate('+x+' '+y+')"><rect x="-'+w/2+'" y="-'+(p.id==='plan'?108:87)+'" width="'+w+'" height="'+(p.id==='plan'?216:174)+'" rx="82" fill="#113e39" fill-opacity=".95"/><text y="'+(p.id==='plan'?49:38)+'" font-size="'+(p.id==='plan'?143:112)+'" font-weight="550" font-family="system-ui,Microsoft YaHei,sans-serif" text-anchor="middle" fill="#fffdf3" stroke="none">'+t+'</text></g>';
+  const stroke=(d,dashed=false)=>['<path d="'+d+'" stroke="#fff9ed" stroke-width="24" stroke-opacity=".92"/>','<path d="'+d+'" stroke="#115145" stroke-width="14" '+(dashed?'stroke-dasharray="48 33"':'')+'/>'].join('');
+  const dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="36" stroke="#fffdf3" stroke-width="15" fill="#124b42"/>';
+  // Match the world coordinates of both orthographic cameras, in millimetres.
+  if(p.id==='plan'){
+    svg.innerHTML=stroke('M 300 1225 H 4000',true)+dot(1710,1225)+dot(3000,1225)+label(2355,1000,880,'墙沿齐平')+
+      stroke('M 1370 1530 H 1755')+dot(1755,1530)+label(970,1530,910,'手办展示柜')+
+      stroke('M 1370 1985 H 1900')+dot(1900,1985)+label(970,1985,910,'双门储藏柜')+
+      stroke('M 1370 2540 H 1900')+dot(1900,2540)+label(970,2540,910,'固定烟道');
+  }else{
+    svg.innerHTML=stroke('M 1250 1604.6 H 2300',true)+stroke('M 1250 1804.6 H 2300 M 1484 1604.6 V 1804.6')+
+      stroke('M 1447 1646 L 1484 1605 L 1521 1646 M 1447 1763 L 1484 1804 L 1521 1763')+
+      label(1820,1430,865,'下移 20 cm')+
+      stroke('M 1389 1945 V 2190 M 2239 1945 V 2190 M 1389 2130 H 2239')+dot(1389,2130)+dot(2239,2130)+label(1814,2280,862,'门洞 85 cm');
+  }
+  host.append(svg)
+}
+rule.onclick=()=>{showRule=!showRule;rule.setAttribute('aria-pressed',String(showRule));album.classList.toggle('showMeasures',showRule)};
+function showPage(p){
+  rule.hidden=!p||!guideViews.has(p.id);
+  if(!rule.hidden)rule.textContent=p.id==='86'?'尺寸线':'平面标注';
+  active=p;large.hidden=true;
+  const split=p?.aligned,combo=p?.paired;
+  if(!split&&['wipe','split'].includes(compareMode))compareMode=galleryScheme;
+  $('presentation').hidden=!p;grid.hidden=!!p;$('toList').hidden=!p;$('filters').hidden=!!p;
+  $('expandPhoto').hidden=!p||compareMode==='split'||compareMode==='wipe';
+  $('same').hidden=!p||combo;$('gvers').hidden=!!p&&!combo;
+  $('gt').textContent=p?p.title:'全屋图集';
+  for(const b of $('gvers').children){
+    const v=b.dataset.version;
+    b.hidden=!split&&['wipe','split'].includes(v);b.setAttribute('aria-pressed',String(compareMode===v))
+  }
+  for(const b of $('filters').children)b.setAttribute('aria-pressed',String(b.textContent===filter));
+  frames.replaceChildren();film.replaceChildren();grid.replaceChildren();
+  rememberPhoto();
+  if(!p){makeList();return}
+  const index=photoList().indexOf(p);
+  const c=p.caption||(p.paired?(p.aligned?'切换方案，查看相同机位下的布局变化。':'切换方案，查看这个位置改动后的效果。'):'两种卫浴布局共用这一处设计。');
+  $('photocaption').textContent=c;
+  const isSplit=compareMode==='split',isWipe=compareMode==='wipe';
+  frames.className='mode-'+compareMode;
+  if(isWipe){
+    const box=el('div','wipebox');frames.append(box);
+    for(const v of ['a','b']){
+      const im=new Image();im.alt=p.title+' · '+versionName(v);
+      im.onload=fitWipe;im.src=photoFile(p,v);box.append(im)
+    }
+    measure5(p,box);
+    const slider=el('input');slider.type='range';slider.min=0;slider.max=100;slider.step=.1;slider.value=50;
+    slider.ariaLabel='滑动对比两版布局';slider.oninput=()=>box.style.setProperty('--pos',slider.value+'%');
+    const line=el('div','divider');line.append(el('span','','‹  ›'));
+    box.append(el('b','leftTag','A 独立'),el('b','rightTag','B 合并'),line,slider);requestAnimationFrame(fitWipe)
+  }else{
+    for(const v of isSplit?['a','b']:[galleryScheme]){
+      const fig=el('button','capture'),im=new Image();
+      im.alt=p.title+(p.paired?' · '+versionName(v):'');fig.title='放大'+im.alt;
+      im.src=photoFile(p,v);im.draggable=false;
+      if(guideViews.has(p.id)){const mat=el("span","measured");mat.append(im);measure5(p,mat);fig.append(mat)}else fig.append(im);
+      if(isSplit)fig.append(el('strong','pairname',v==='a'?'A　独立淋浴':'B　合并卫浴'));
+      fig.onclick=()=>enlarge(v);frames.append(fig)
+    }
+  }
+  const reel=photoList();
+  for(const [i,item] of reel.entries()){
+    const b=el('button','filmtab',item.title);
+    b.setAttribute('aria-current',String(i===index));b.onclick=()=>showPage(item);film.append(b)
+  }
+  requestAnimationFrame(()=>{const cur=film.querySelector('[aria-current=true]');if(cur)film.scrollLeft+=cur.getBoundingClientRect().left-film.getBoundingClientRect().left+cur.offsetWidth/2-film.clientWidth/2});
+}
+function fitWipe(){
+  const box=frames.querySelector('.wipebox');if(!box)return;
+  const img=box.querySelector('img');if(!img.naturalWidth)return;
+  const r=img.naturalWidth/img.naturalHeight,w=Math.min(frames.clientWidth,frames.clientHeight*r);
+  box.style.width=w+'px';box.style.height=w/r+'px'
+}
+function enlarge(v){
+  if(!active)return;
+  const im=large.querySelector('img'),pan=$('largepan');
+  const wrapper=$('zoomwrap');
+  wrapper.querySelector('.dimensions')?.remove();measure5(active,wrapper);
+  im.alt=active.title;im.onload=()=>{const r=im.naturalWidth/im.naturalHeight;
+    im.style.width=Math.max(Math.min(pan.clientWidth,pan.clientHeight*r)*2.1,Math.min(im.naturalWidth,pan.clientWidth*3.2))+'px';
+    pan.scrollLeft=(pan.scrollWidth-pan.clientWidth)/2;pan.scrollTop=(pan.scrollHeight-pan.clientHeight)/2};
+  large.hidden=false;im.src=photoFile(active,v);$('small').focus()
+}
+function step(dir){
+  if(!active||!large.hidden)return;
+  const cap=photoList();
+  showPage(cap[(cap.indexOf(active)+dir+cap.length)%cap.length])
+}
+for(const key of ['全部',...photoGroups.map(g=>g[0])]){
+  const b=el('button','',key);
+  b.onclick=()=>{filter=key;oldY=0;showPage(null)};
+  $('filters').append(b)
+}
+for(const b of $('gvers').children)b.onclick=()=>setMode(b.dataset.version);
+$('showPhotos').onclick=()=>openBook();
+$('topview').onclick=()=>openBook('66',scheme,'总览');
+$('abopen').onclick=()=>openBook('plan','split','卫浴对比');
+$('leaveBook').onclick=exitPhotos;
+$('toList').onclick=()=>{if(filter==='总览')filter='全部';showPage(null)};
+$('goRoom').onclick=()=>{
+  const id=active.id;
+  const spot=galleryScheme==='b'&&['14','80'].includes(id)?'spray':galleryScheme==='b'&&id==='27'?'shower':active.room;
+  album.close();const dest=byId[spot];load(spot,nightShots.has(id),['86','87'].includes(id)?[161,-8,104]:id==='69'?[-56,-7,109]:['21','88','89'].includes(id)?[-147,-7,id==='88'?53:97]:[dest.yaw,dest.pitch,dest.fov],false,galleryScheme)
+};
+$('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('expandPhoto').onclick=()=>enlarge(galleryScheme);$('small').onclick=()=>large.hidden=true;
+$('largepan').ondblclick=()=>large.hidden=true;
+$('shareShot').hidden=location.protocol==='file:';
+$('shareShot').onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);clearTimeout(clipTimer);$('copymsg').hidden=false;$('copymsg').textContent='已复制当前图片链接';clipTimer=setTimeout(()=>$('copymsg').hidden=true,1800)}
+  catch{linkbox.showModal();$('url').value=location.href;$('url').select()}
+};
+album.addEventListener('cancel',e=>{e.preventDefault();if(!large.hidden)large.hidden=true;else exitPhotos()});
+album.addEventListener('keydown',e=>{
+  if(e.target.type==='range'||!active||!large.hidden)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+});
+let swipeStart=null;
+frames.addEventListener('touchstart',e=>{
+  swipeStart=e.touches.length===1&&compareMode!=='wipe'?e.touches[0]:null
+},{passive:true});
+frames.addEventListener('touchend',e=>{
+  if(!swipeStart)return;
+  const dx=e.changedTouches[0].clientX-swipeStart.clientX,dy=e.changedTouches[0].clientY-swipeStart.clientY;
+  swipeStart=null;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3){if(e.cancelable)e.preventDefault();step(dx<0?1:-1)}
+},{passive:false});
+window.addEventListener('resize',fitWipe);
+if(window.ResizeObserver)new ResizeObserver(fitWipe).observe(frames);
+for(const strip of [film,$('filters')])strip.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&strip.scrollWidth>strip.clientWidth){e.preventDefault();strip.scrollLeft+=e.deltaY}
+},{passive:false});
+
+window.addEventListener('hashchange',navigate);
+
+window.addEventListener('resize',()=>{paint();showCurrent()});
+document.addEventListener('visibilitychange',()=>{last=0;paint()});
+window.addEventListener('blur',()=>{points.clear();vx=vy=0;activeDrag=false;world.classList.remove('grab');paint()});
+navigate()
+})();
+
+
+
+</script>
 </body></html>
+
+
 
